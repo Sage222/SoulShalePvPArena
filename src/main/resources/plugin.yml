@@ -1,0 +1,14 @@
+name: ArenaPvP
+version: 1.3.0
+main: com.sage222.arenapvp.ArenaPvPPlugin
+api-version: '1.21'
+description: Procedural multi-level gun PvP arena for Soulshale
+commands:
+  arena:
+    description: Manage the ArenaPvP match and map
+    usage: /arena <newmap|restart|status>
+    permission: arenapvp.admin
+permissions:
+  arenapvp.admin:
+    description: Allows controlling ArenaPvP rounds and maps
+    default: op
