@@ -79,6 +79,8 @@ public class BotManager {
 
         public long nextFireAllowedMs = 0L;
         public long reloadFinishMs = 0L;
+        public UUID currentTargetUuid = null;
+        public long targetReactReadyMs = 0L;
         public long lastDamagedMs = 0L;
         public long lastRegenTickMs = 0L;
         public long spawnProtectedUntilMs = 0L;
@@ -124,6 +126,8 @@ public class BotManager {
             superJumpUntilMs = 0L;
             nextFireAllowedMs = 0L;
             reloadFinishMs = 0L;
+            currentTargetUuid = null;
+            targetReactReadyMs = 0L;
             lastDamagedMs = 0L;
             lastRegenTickMs = 0L;
             respawnAtMs = 0L;
@@ -137,7 +141,7 @@ public class BotManager {
         }
 
         public boolean isAlive() {
-            return respawnAtMs == 0L && entity != null && entity.isValid() && !entity.isDead();
+            return respawnAtMs == 0L && entity != null && !entity.isDead();
         }
     }
 
@@ -216,12 +220,46 @@ public class BotManager {
 
     public void despawnAll() {
         for (ArenaBot bot : bots) {
-            if (bot.entity != null && bot.entity.isValid()) {
-                bot.entity.remove();
-            }
+            safeRemove(bot.entity);
             bot.entity = null;
         }
         bots.clear();
+        purgeAllWorldBots();
+    }
+
+    /**
+     * Sweeps all loaded worlds and removes any Pillager or [BOT]-named LivingEntity
+     * that is not currently tracked by an active ArenaBot.
+     */
+    public void purgeAllWorldBots() {
+        for (World w : Bukkit.getWorlds()) {
+            for (Entity e : new ArrayList<>(w.getEntities())) {
+                if (isOrphanBotEntity(e)) {
+                    safeRemove(e);
+                }
+            }
+        }
+    }
+
+    public boolean isOrphanBotEntity(Entity e) {
+        if (e == null || e instanceof Player) return false;
+        if (getBotByEntity(e) != null) return false;
+        if (e instanceof Pillager) return true;
+        if (e instanceof LivingEntity le) {
+            String cname = le.getCustomName();
+            if (cname != null && cname.contains("[BOT]")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void safeRemove(Entity e) {
+        if (e == null) return;
+        try {
+            e.remove();
+        } catch (Throwable ignored) {
+        }
     }
 
     private void spawnBotEntity(ArenaBot bot) {
@@ -229,9 +267,7 @@ public class BotManager {
         World world = game.getArenaWorld();
         if (world == null) return;
 
-        if (bot.entity != null && bot.entity.isValid()) {
-            bot.entity.remove();
-        }
+        safeRemove(bot.entity);
 
         bot.resetLifeState();
         bot.spawnProtectedUntilMs = System.currentTimeMillis() + GameManager.SPAWN_PROTECT_MS;
@@ -244,6 +280,10 @@ public class BotManager {
                 p.setRemoveWhenFarAway(false);
                 p.setCanPickupItems(false);
                 p.setSilent(true);
+                try {
+                    p.setPersistent(false);
+                } catch (Throwable ignored) {
+                }
                 try {
                     p.setAware(false);
                 } catch (Throwable ignored) {
@@ -373,9 +413,7 @@ public class BotManager {
             FxUtil.playSound(deathLoc.getWorld(), deathLoc, "entity.pillager.death", 0.9f, 1.0f);
         }
 
-        if (bot.entity != null && bot.entity.isValid()) {
-            bot.entity.remove();
-        }
+        safeRemove(bot.entity);
         bot.entity = null;
         bot.respawnAtMs = System.currentTimeMillis() + 2500L;
 
@@ -407,7 +445,9 @@ public class BotManager {
             }
 
             if (!bot.isAlive()) {
-                spawnBotEntity(bot);
+                safeRemove(bot.entity);
+                bot.entity = null;
+                bot.respawnAtMs = now + 2500L;
                 continue;
             }
 
@@ -474,6 +514,12 @@ public class BotManager {
             // 6. Choose movement goal & facing direction
             Vector desiredDir;
             if (target != null) {
+                // Human-like reaction delay (650-1100ms) when first spotting a target
+                if (bot.currentTargetUuid == null || !bot.currentTargetUuid.equals(target.getUniqueId())) {
+                    bot.currentTargetUuid = target.getUniqueId();
+                    bot.targetReactReadyMs = now + 650L + rng.nextInt(450);
+                }
+
                 Location tLoc = target.getLocation();
                 Vector toTarget = tLoc.toVector().subtract(loc.toVector());
                 double dist = toTarget.length();
@@ -484,7 +530,7 @@ public class BotManager {
 
                 if (now >= bot.nextStrafeFlipMs) {
                     bot.strafeDir = rng.nextBoolean() ? 1 : -1;
-                    bot.nextStrafeFlipMs = now + 1000L + rng.nextInt(1400);
+                    bot.nextStrafeFlipMs = now + 1200L + rng.nextInt(1600);
                 }
 
                 Vector flatToTarget = toTarget.clone().setY(0);
@@ -499,21 +545,22 @@ public class BotManager {
                     desiredDir = flatToTarget.clone().multiply(0.25).add(strafe.multiply(0.95));
                 }
 
-                // 7. Combat firing
-                if (now >= bot.nextFireAllowedMs && bot.reloadFinishMs == 0L) {
+                // 7. Combat firing (slower fire cadence + reaction delay + rarer grenades)
+                if (now >= bot.targetReactReadyMs && now >= bot.nextFireAllowedMs && bot.reloadFinishMs == 0L) {
                     if (bot.currentWeapon == WeaponType.KNIFE && dist <= 3.3) {
-                        bot.nextFireAllowedMs = now + 520L;
+                        bot.nextFireAllowedMs = now + 900L;
                         performBotKnifeAttack(bot, target);
-                    } else if (bot.grenadesRemaining > 0 && dist >= 10.0 && dist <= 26.0 && rng.nextInt(100) < 10) {
-                        bot.nextFireAllowedMs = now + 1100L;
+                    } else if (bot.grenadesRemaining > 0 && dist >= 11.0 && dist <= 24.0 && rng.nextInt(100) < 3) {
+                        bot.nextFireAllowedMs = now + 2400L;
                         bot.grenadesRemaining--;
                         weapons.throwBotGrenade(bot, target);
                     } else if (bot.currentWeapon.isGun && dist <= bot.currentWeapon.range) {
-                        bot.nextFireAllowedMs = now + bot.currentWeapon.fireCooldownMs + 220L + rng.nextInt(260);
+                        bot.nextFireAllowedMs = now + bot.currentWeapon.fireCooldownMs + 700L + rng.nextInt(650);
                         weapons.fireBotWeapon(bot, target, bot.currentWeapon);
                     }
                 }
             } else {
+                bot.currentTargetUuid = null;
                 // Patrol between arena landmarks/spawns
                 if (bot.patrolTarget == null || now >= bot.nextPatrolPickMs
                         || loc.distanceSquared(bot.patrolTarget) < 16.0) {
@@ -613,19 +660,20 @@ public class BotManager {
 
     private void performBotKnifeAttack(ArenaBot bot, LivingEntity target) {
         FxUtil.playSound(bot.entity.getWorld(), bot.entity.getLocation(), "entity.player.attack.sweep", 0.9f, 1.4f);
+        double botKnifeDmg = 3.5;
         if (target instanceof Player victim) {
-            weapons.applyBotDamageToPlayer(bot, victim, WeaponType.KNIFE.bodyDamage, "Knife", victim.getLocation().add(0, 1.0, 0), false);
+            weapons.applyBotDamageToPlayer(bot, victim, botKnifeDmg, "Knife", victim.getLocation().add(0, 1.0, 0), false);
         } else {
             ArenaBot other = getBotByEntity(target);
             if (other != null) {
-                damageBot(other, WeaponType.KNIFE.bodyDamage, null, bot, "Knife", target.getLocation().add(0, 1.0, 0), false);
+                damageBot(other, botKnifeDmg, null, bot, "Knife", target.getLocation().add(0, 1.0, 0), false);
             }
         }
     }
 
     private LivingEntity findNearestVisibleTarget(ArenaBot self, Location eye) {
         LivingEntity best = null;
-        double bestDistSq = 95.0 * 95.0;
+        double bestDistSq = 55.0 * 55.0;
 
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (p.isDead() || !p.getWorld().equals(eye.getWorld())) continue;

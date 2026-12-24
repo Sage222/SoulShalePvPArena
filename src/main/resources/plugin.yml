@@ -1,5 +1,5 @@
 name: ArenaPvP
-version: 1.10.0
+version: 1.11.0
 main: com.sage222.arenapvp.ArenaPvPPlugin
 api-version: '1.21'
 description: Procedural multi-level gun PvP arena for Soulshale

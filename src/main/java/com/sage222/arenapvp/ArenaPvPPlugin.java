@@ -50,7 +50,7 @@ public class ArenaPvPPlugin extends JavaPlugin {
         // Refresh sidebar scoreboard every 2 seconds
         Bukkit.getScheduler().runTaskTimer(this, () -> gameManager.updateScoreboards(), 40L, 40L);
 
-        getLogger().info("ArenaPvP v1.10.0 enabled! On-demand AI bots (/arena bots <0-10>) ready.");
+        getLogger().info("ArenaPvP v1.11.0 enabled! Organic asymmetrical arenas + full multi-level stairs, ladders & balconies.");
     }
 
     @Override

@@ -118,6 +118,7 @@ public class GameManager {
         world.setGameRule(GameRule.DO_IMMEDIATE_RESPAWN, true);
         world.setGameRule(GameRule.NATURAL_REGENERATION, false);
 
+        botManager.purgeAllWorldBots();
         generator.generateNewArena(world);
         plugin.getLogger().info("Generated initial 128x128 scenic arena (" + generator.getCurrentMapName() + ")");
     }
@@ -162,6 +163,7 @@ public class GameManager {
         if (world == null) return;
 
         if (regenerateMap) {
+            botManager.purgeAllWorldBots();
             generator.generateNewArena(world);
             String track = music.nextTrack();
             music.setPaused(false);

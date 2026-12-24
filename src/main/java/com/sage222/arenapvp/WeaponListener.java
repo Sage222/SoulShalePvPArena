@@ -14,6 +14,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.entity.Entity;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
@@ -54,6 +56,18 @@ public class WeaponListener implements Listener {
     public WeaponListener(ArenaPvPPlugin plugin, GameManager game) {
         this.plugin = plugin;
         this.game = game;
+    }
+
+    @EventHandler
+    public void onChunkLoad(ChunkLoadEvent event) {
+        for (Entity e : event.getChunk().getEntities()) {
+            if (game.getBotManager().isOrphanBotEntity(e)) {
+                try {
+                    e.remove();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
     }
 
     @EventHandler
@@ -436,15 +450,21 @@ public class WeaponListener implements Listener {
         Vector toTarget = target.getEyeLocation().toVector().subtract(eye.toVector());
         double dist = toTarget.length();
         Vector dir = toTarget.normalize();
+        // Sloppier bot grenade aim so throws aren't pinpoint
+        dir.add(new Vector(
+                (rng.nextDouble() - 0.5) * 0.28,
+                (rng.nextDouble() - 0.5) * 0.14,
+                (rng.nextDouble() - 0.5) * 0.28
+        )).normalize();
         Location pos = eye.clone().add(dir.clone().multiply(0.9));
-        Vector vel = dir.clone().multiply(Math.min(1.45, Math.max(0.85, dist * 0.075)))
+        Vector vel = dir.clone().multiply(Math.min(1.35, Math.max(0.80, dist * 0.070)))
                 .add(new Vector(0, 0.34, 0));
 
         FxUtil.playSound(world, eye, "entity.tnt.primed", 0.9f, 1.4f);
         launchSimulatedExplosive(
                 null, bot, world, pos, vel,
                 0.065, 0.99, 3,
-                3.2, 5.5, 18.0,
+                3.0, 5.0, 12.0,
                 "Grenade", true
         );
     }
@@ -943,7 +963,7 @@ public class WeaponListener implements Listener {
         int mag = bot.magAmmo.getOrDefault(weapon, 0);
         if (mag <= 0) {
             if (bot.reserveAmmo.getOrDefault(weapon, 0) > 0 && bot.reloadFinishMs == 0L) {
-                bot.reloadFinishMs = System.currentTimeMillis() + weapon.reloadTimeMs;
+                bot.reloadFinishMs = System.currentTimeMillis() + (long) (weapon.reloadTimeMs * 1.5);
             }
             return;
         }
@@ -955,7 +975,7 @@ public class WeaponListener implements Listener {
         Vector dir = aimPoint.toVector().subtract(eye.toVector()).normalize();
 
         // Fair human-like bot aim spread (not an aimbot)
-        double botSpread = (weapon == WeaponType.SNIPER) ? 0.040 : 0.065;
+        double botSpread = (weapon == WeaponType.SNIPER) ? 0.105 : 0.135;
         dir.add(new Vector(
                 (rng.nextDouble() - 0.5) * 2.0 * botSpread,
                 (rng.nextDouble() - 0.5) * 2.0 * botSpread,
@@ -995,7 +1015,7 @@ public class WeaponListener implements Listener {
                 double height = candidate.isSneaking() ? 1.55 : 1.90;
                 if (dx <= 0.45 && dz <= 0.45 && dy >= 0.0 && dy <= height) {
                     boolean hs = dy >= (height - 0.40);
-                    double dmg = hs ? weapon.headDamage * 0.75 : weapon.bodyDamage * 0.75;
+                    double dmg = hs ? weapon.headDamage * 0.45 : weapon.bodyDamage * 0.45;
                     String wName = hs ? weapon.displayName + " (Headshot)" : weapon.displayName;
                     applyBotDamageToPlayer(bot, candidate, dmg, wName, point, hs);
                     return;
@@ -1010,7 +1030,7 @@ public class WeaponListener implements Listener {
                 double dy = point.getY() - loc.getY();
                 if (dx <= 0.48 && dz <= 0.48 && dy >= 0.0 && dy <= 1.95) {
                     boolean hs = dy >= 1.45;
-                    double dmg = hs ? weapon.headDamage * 0.75 : weapon.bodyDamage * 0.75;
+                    double dmg = hs ? weapon.headDamage * 0.45 : weapon.bodyDamage * 0.45;
                     game.getBotManager().damageBot(botCand, dmg, null, bot, weapon.displayName, point, hs);
                     return;
                 }
@@ -1018,7 +1038,7 @@ public class WeaponListener implements Listener {
         }
 
         if (bot.magAmmo.getOrDefault(weapon, 0) <= 0 && bot.reserveAmmo.getOrDefault(weapon, 0) > 0) {
-            bot.reloadFinishMs = System.currentTimeMillis() + weapon.reloadTimeMs;
+            bot.reloadFinishMs = System.currentTimeMillis() + (long) (weapon.reloadTimeMs * 1.5);
         }
     }
 
