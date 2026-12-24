@@ -5,75 +5,90 @@ import org.bukkit.Material;
 import java.util.Random;
 
 public enum ArenaTheme {
-    INDUSTRIAL(
-            "Industrial Concrete",
-            Material.GRAY_CONCRETE,
-            Material.LIGHT_GRAY_CONCRETE,
-            Material.STONE_BRICKS,
-            Material.STONE_BRICK_STAIRS,
-            Material.STONE_BRICK_SLAB,
-            Material.IRON_BARS,
-            Material.SEA_LANTERN
+    HIGHLAND_VILLAGE(
+            "Highland Village",
+            Material.GRASS_BLOCK,
+            Material.DIRT_PATH,
+            Material.COBBLESTONE,
+            Material.OAK_PLANKS,
+            Material.DARK_OAK_LOG,
+            Material.SPRUCE_STAIRS,
+            Material.OAK_FENCE,
+            Material.OAK_LEAVES,
+            Material.LANTERN
     ),
-    SANDSTONE_RUINS(
-            "Sandstone Ruins",
-            Material.SANDSTONE,
+    DESERT_CANYON(
+            "Desert Oasis & Ruins",
+            Material.SAND,
             Material.SMOOTH_SANDSTONE,
-            Material.CHISELED_SANDSTONE,
+            Material.SANDSTONE,
+            Material.TERRACOTTA,
+            Material.ACACIA_LOG,
             Material.SANDSTONE_STAIRS,
-            Material.SANDSTONE_SLAB,
             Material.SPRUCE_FENCE,
+            Material.ACACIA_LEAVES,
             Material.GLOWSTONE
     ),
-    DEEPSLATE_BUNKER(
-            "Deepslate Bunker",
-            Material.COBBLED_DEEPSLATE,
+    ALPINE_OUTPOST(
+            "Alpine Timber Outpost",
+            Material.PODZOL,
+            Material.GRAVEL,
+            Material.STONE_BRICKS,
+            Material.SPRUCE_PLANKS,
+            Material.SPRUCE_LOG,
+            Material.STONE_BRICK_STAIRS,
+            Material.SPRUCE_FENCE,
+            Material.SPRUCE_LEAVES,
+            Material.LANTERN
+    ),
+    ANCIENT_CITADEL(
+            "Ancient Stone Citadel",
+            Material.MOSS_BLOCK,
+            Material.COBBLESTONE,
             Material.DEEPSLATE_BRICKS,
+            Material.STONE_BRICKS,
             Material.POLISHED_DEEPSLATE,
             Material.DEEPSLATE_BRICK_STAIRS,
-            Material.DEEPSLATE_BRICK_SLAB,
             Material.IRON_BARS,
+            Material.AZALEA_LEAVES,
             Material.SEA_LANTERN
     ),
-    TIMBER_TOWN(
-            "Timber & Brick Town",
-            Material.OAK_PLANKS,
+    BRICK_DISTRICT(
+            "Old Brick District",
+            Material.STONE,
+            Material.COBBLESTONE,
             Material.BRICKS,
-            Material.STRIPPED_SPRUCE_LOG,
-            Material.OAK_STAIRS,
-            Material.OAK_SLAB,
-            Material.OAK_FENCE,
-            Material.GLOWSTONE
-    ),
-    QUARTZ_SCIFI(
-            "Quartz Sci-Fi",
-            Material.SMOOTH_QUARTZ,
-            Material.CYAN_TERRACOTTA,
-            Material.QUARTZ_PILLAR,
-            Material.QUARTZ_STAIRS,
-            Material.QUARTZ_SLAB,
-            Material.LIGHT_BLUE_STAINED_GLASS_PANE,
-            Material.SEA_LANTERN
+            Material.OAK_PLANKS,
+            Material.STRIPPED_DARK_OAK_LOG,
+            Material.BRICK_STAIRS,
+            Material.DARK_OAK_FENCE,
+            Material.OAK_LEAVES,
+            Material.LANTERN
     );
 
     public final String displayName;
-    public final Material floor;
+    public final Material ground;
+    public final Material path;
+    public final Material stone;
     public final Material wall;
-    public final Material accent;
+    public final Material pillar;
     public final Material stairs;
-    public final Material slab;
-    public final Material railing;
+    public final Material fence;
+    public final Material leaves;
     public final Material light;
 
-    ArenaTheme(String displayName, Material floor, Material wall, Material accent,
-               Material stairs, Material slab, Material railing, Material light) {
+    ArenaTheme(String displayName, Material ground, Material path, Material stone,
+               Material wall, Material pillar, Material stairs, Material fence,
+               Material leaves, Material light) {
         this.displayName = displayName;
-        this.floor = floor;
+        this.ground = ground;
+        this.path = path;
+        this.stone = stone;
         this.wall = wall;
-        this.accent = accent;
+        this.pillar = pillar;
         this.stairs = stairs;
-        this.slab = slab;
-        this.railing = railing;
+        this.fence = fence;
+        this.leaves = leaves;
         this.light = light;
     }
 

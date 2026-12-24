@@ -1,0 +1,17 @@
+services:
+  soulshale-pvp:
+    image: thoenehannes/soulshale:latest
+    container_name: soulshale-pvp
+    restart: unless-stopped
+    stop_grace_period: 60s
+    ports:
+      - "51555:25565"
+    environment:
+      - SOULSHALE_EULA=true
+      - SOULSHALE_ONLINE_MODE=false
+      - SOULSHALE_MAX_PLAYERS=10
+    volumes:
+      - soulshale-pvp-data:/data
+
+volumes:
+  soulshale-pvp-data:

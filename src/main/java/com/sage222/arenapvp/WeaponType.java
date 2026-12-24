@@ -9,7 +9,6 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.CrossbowMeta;
-import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -19,7 +18,7 @@ import java.util.List;
 
 public enum WeaponType {
     KNIFE(
-            0, "Knife", ChatColor.WHITE, Material.IRON_SWORD,
+            1, "Knife", ChatColor.WHITE, Material.IRON_SWORD,
             false, 0, 0,
             400L, 0L,
             6.0, 10.0, 3.5,
@@ -33,7 +32,7 @@ public enum WeaponType {
             )
     ),
     HANDGUN(
-            1, "Handgun", ChatColor.AQUA, Material.BOW,
+            2, "Handgun", ChatColor.AQUA, Material.BOW,
             true, 12, 36,
             240L, 1400L,
             4.5, 7.5, 65.0,
@@ -48,7 +47,7 @@ public enum WeaponType {
             )
     ),
     ASSAULT_RIFLE(
-            2, "Assault Rifle", ChatColor.GREEN, Material.CROSSBOW,
+            3, "Assault Rifle", ChatColor.GREEN, Material.CROSSBOW,
             true, 30, 60,
             280L, 2100L,
             3.2, 5.5, 95.0,
@@ -62,23 +61,23 @@ public enum WeaponType {
                     ChatColor.DARK_GRAY + "Left-click: Shoot | Right-click: ADS | F/Q: Reload"
             )
     ),
-    DMR(
-            3, "DMR", ChatColor.GOLD, Material.CROSSBOW,
-            true, 8, 16,
-            550L, 2200L,
-            7.5, 12.5, 130.0,
-            0.012, 0.002, 0.006, 0.025, 1,
-            6.0, "6x", 2.6f, 0.5f,
-            255, 200, 40, 1.0f,
-            "entity.iron_golem.hurt", 1.5f,
+    ROCKET_LAUNCHER(
+            4, "Rocket Launcher", ChatColor.GOLD, Material.CROSSBOW,
+            true, 1, 0,
+            1200L, 0L,
+            24.0, 24.0, 140.0,
+            0.004, 0.001, 0.0, 0.01, 1,
+            2.0, "2x", 5.5f, 0.5f,
+            255, 110, 20, 1.5f,
+            "entity.firework_rocket.launch", 0.65f,
             List.of(
-                    ChatColor.GRAY + "High-precision marksman rifle (6x ADS zoom)",
-                    ChatColor.YELLOW + "7.5 body | 12.5 headshot",
-                    ChatColor.DARK_GRAY + "Left-click: Shoot | Right-click: ADS | F/Q: Reload"
+                    ChatColor.GRAY + "Single-shot high-explosive rocket (1 ammo/life)",
+                    ChatColor.YELLOW + "24.0 max splash dmg | Destroys cover",
+                    ChatColor.DARK_GRAY + "Left-click: Fire Rocket | Right-click: 2x ADS"
             )
     ),
     SNIPER(
-            4, "Sniper Rifle", ChatColor.RED, Material.CROSSBOW,
+            5, "Sniper Rifle", ChatColor.RED, Material.CROSSBOW,
             true, 4, 8,
             1350L, 2900L,
             13.0, 22.0, 190.0,
@@ -162,15 +161,15 @@ public enum WeaponType {
         this.lore = lore;
     }
 
-    public ItemStack createItem(Plugin plugin, int currentMag) {
+    public ItemStack createItem(Plugin plugin) {
         ItemStack stack = new ItemStack(material, 1);
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
             meta.setDisplayName(color + "" + ChatColor.BOLD + displayName);
             meta.setLore(lore);
+            meta.setUnbreakable(true);
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_UNBREAKABLE);
 
-            // Tag with PersistentDataContainer so all 3 Crossbows are uniquely identified
             if (plugin != null) {
                 try {
                     NamespacedKey key = new NamespacedKey(plugin, PDC_KEY_NAME);
@@ -179,26 +178,19 @@ public enum WeaponType {
                 }
             }
 
-            if (!isGun) {
-                meta.setUnbreakable(true);
-            } else {
-                // Keep breakable flag OFF so durability bar acts as a live magazine gauge
-                applyDurabilityGauge(meta, currentMag);
-            }
-
-            // Two-handed loaded crossbow pose + distinct visual projectile per rifle
             if (meta instanceof CrossbowMeta cMeta) {
                 if (this == ASSAULT_RIFLE) {
                     cMeta.setChargedProjectiles(List.of(new ItemStack(Material.ARROW, 1)));
-                } else if (this == DMR) {
-                    cMeta.setChargedProjectiles(List.of(new ItemStack(Material.SPECTRAL_ARROW, 1)));
-                } else if (this == SNIPER) {
+                } else if (this == ROCKET_LAUNCHER) {
                     ItemStack rocket = new ItemStack(Material.FIREWORK_ROCKET, 1);
                     if (rocket.getItemMeta() instanceof FireworkMeta fMeta) {
-                        fMeta.addEffect(FireworkEffect.builder().withColor(Color.RED).build());
+                        fMeta.addEffect(FireworkEffect.builder().withColor(Color.ORANGE).build());
                         rocket.setItemMeta(fMeta);
                     }
                     cMeta.setChargedProjectiles(List.of(rocket));
+                    cMeta.addEnchant(Enchantment.UNBREAKING, 1, true);
+                } else if (this == SNIPER) {
+                    cMeta.setChargedProjectiles(List.of(new ItemStack(Material.SPECTRAL_ARROW, 1)));
                     cMeta.addEnchant(Enchantment.UNBREAKING, 1, true);
                 }
             }
@@ -208,29 +200,11 @@ public enum WeaponType {
         return stack;
     }
 
-    public void applyDurabilityGauge(ItemMeta meta, int currentMag) {
-        if (!isGun || meta == null) return;
-        int maxDur = material.getMaxDurability();
-        if (maxDur <= 0) return;
-        if (meta instanceof Damageable dmg) {
-            if (currentMag >= magSize) {
-                dmg.setDamage(0);
-            } else if (currentMag <= 0) {
-                dmg.setDamage(maxDur - 1);
-            } else {
-                double used = 1.0 - ((double) currentMag / (double) magSize);
-                int damageVal = (int) Math.round(used * (maxDur - 1));
-                dmg.setDamage(Math.max(1, Math.min(maxDur - 1, damageVal)));
-            }
-        }
-    }
-
     public static WeaponType fromItem(Plugin plugin, ItemStack item) {
         if (item == null || item.getType() == Material.AIR) return null;
 
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            // 1. Check PersistentDataContainer first
             if (plugin != null) {
                 try {
                     NamespacedKey key = new NamespacedKey(plugin, PDC_KEY_NAME);
@@ -241,7 +215,6 @@ public enum WeaponType {
                 } catch (Throwable ignored) {
                 }
             }
-            // 2. Fallback: match stripped display name (important when 3 weapons share Material.CROSSBOW)
             if (meta.hasDisplayName()) {
                 String stripped = ChatColor.stripColor(meta.getDisplayName());
                 if (stripped != null) {
@@ -254,7 +227,6 @@ public enum WeaponType {
             }
         }
 
-        // 3. Fallback for unique materials
         if (item.getType() == Material.IRON_SWORD) return KNIFE;
         if (item.getType() == Material.BOW) return HANDGUN;
         return null;

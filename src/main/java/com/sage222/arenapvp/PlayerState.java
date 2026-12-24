@@ -28,6 +28,10 @@ public class PlayerState {
     public long lastRegenTickMs = 0L;
     public long spawnProtectedUntilMs = 0L;
 
+    // Grenades (4 per life)
+    public int grenadesRemaining = 4;
+    public long lastGrenadeThrowMs = 0L;
+
     // Single-use per life enforcement
     public boolean speedPackUsed = false;
     public boolean superJumpUsed = false;
@@ -35,6 +39,7 @@ public class PlayerState {
     public long superJumpUntilMs = 0L;
 
     public UUID lastAttacker = null;
+    public BotManager.ArenaBot lastAttackerBot = null;
     public String lastAttackWeapon = null;
     public long lastAttackMs = 0L;
 
@@ -64,11 +69,14 @@ public class PlayerState {
         lastAdsToggleMs = 0L;
         lastDamagedMs = 0L;
         lastRegenTickMs = 0L;
+        grenadesRemaining = 4;
+        lastGrenadeThrowMs = 0L;
         speedPackUsed = false;
         superJumpUsed = false;
         speedPackUntilMs = 0L;
         superJumpUntilMs = 0L;
         lastAttacker = null;
+        lastAttackerBot = null;
         lastAttackWeapon = null;
         lastAttackMs = 0L;
     }
